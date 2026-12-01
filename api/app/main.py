@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from .routers.travel import router as travel_router
+from .routers.calculations import router as calculations_router
 
 app = FastAPI(
     title="TravelPlanner API",
@@ -8,6 +9,7 @@ app = FastAPI(
 )
 
 app.include_router(travel_router)
+app.include_router(calculations_router)
 
 @app.get("/", tags=["Health"])
 def root():

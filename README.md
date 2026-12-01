@@ -1,13 +1,6 @@
 # TravelPlanner API
 
-REST API для планирования путешествий. Проект использует FastAPI, PostgreSQL, SQLAlchemy, Alembic и Docker Compose.
-
-## Возможности
-
-- Управление пользователями и направлениями.
-- Создание и редактирование поездок.
-- Планирование дней поездки и активностей.
-- Получение полного маршрута поездки.
+REST API для планирования путешествий и расчёта бюджета поездок. Проект использует FastAPI, PostgreSQL, SQLAlchemy, Alembic и Docker Compose.
 
 ## Структура БД (5 таблиц)
 
@@ -18,41 +11,6 @@ REST API для планирования путешествий. Проект и
 5. `activities` — активности в рамках дня.
 
 Связи: `users 1:N trips`, `destinations 1:N trips`, `trips 1:N trip_days`, `trip_days 1:N activities`.
-
-## Запуск через Docker
-
-1. Скопируйте `.env.example` в `.env`.
-2. При необходимости измените пароль PostgreSQL.
-3. Запустите:
-
-```bash
-docker compose up --build -d
-```
-
-Миграция Alembic применяется автоматически при старте API.
-
-Проверить контейнеры:
-
-```bash
-docker compose ps
-docker compose logs -f api
-```
-
-Открыть документацию Swagger: http://localhost:8000/docs
-
-Проверить состояние API: http://localhost:8000/health
-
-Остановить сервисы:
-
-```bash
-docker compose down
-```
-
-Удалить контейнеры вместе с данными БД (необратимо):
-
-```bash
-docker compose down -v
-```
 
 ## API: 10 основных методов
 
@@ -69,7 +27,98 @@ docker compose down -v
 | 9 | POST | `/trip-days` | Добавить день поездки |
 | 10 | POST | `/activities` | Добавить активность |
 
-Дополнительный endpoint: `GET /trips/{trip_id}/itinerary` — полная программа поездки с днями и активностями.
+Дополнительный endpoint:
+
+`GET /trips/{trip_id}/itinerary` — получение полной программы поездки с днями и активностями.
+
+## API: 10 методов расчётов
+
+Все методы используют идентификатор поездки `trip_id` и получают данные о поездке и её активностях.
+
+Базовый адрес:
+
+`/trips/{trip_id}/calculations`
+
+| № | Метод | Endpoint | Описание |
+|---|---|---|---|
+| 1 | GET | `/duration` | Продолжительность поездки в днях |
+| 2 | GET | `/daily-budget` | Дневной бюджет |
+| 3 | GET | `/total-cost` | Общая стоимость активностей |
+| 4 | GET | `/remaining-budget` | Остаток бюджета |
+| 5 | GET | `/budget-usage` | Процент использования бюджета |
+| 6 | GET | `/cost-per-day` | Средние расходы за день |
+| 7 | GET | `/average-activity-cost` | Средняя стоимость активности |
+| 8 | GET | `/daily-costs` | Расходы по каждому дню |
+| 9 | GET | `/most-expensive-day` | Определение самого дорогого дня |
+| 10 | GET | `/budget-status` | Проверка состояния бюджета |
+
+### Примеры результатов расчётов
+
+Продолжительность поездки:
+
+```json
+{
+  "duration_days": 5
+}
+```
+
+Общая стоимость активностей:
+
+```json
+{
+  "total_cost": 350
+}
+```
+
+Остаток бюджета:
+
+```json
+{
+  "remaining_budget": 650
+}
+```
+
+Состояние бюджета:
+
+```json
+{
+  "budget_status": "within_budget"
+}
+```
+
+Возможные статусы бюджета:
+
+- `budget_not_set` — бюджет не установлен.
+- `within_budget` — расходы находятся в пределах бюджета.
+- `over_budget` — расходы превышают бюджет.
+
+## Автоматическое тестирование
+
+Проект содержит 20 автоматических тестов:
+
+- 10 тестов функций расчётов.
+- 10 тестов REST API-методов расчётов.
+
+Запуск всех тестов:
+
+```bash
+cd api
+python -m pytest -v
+```
+
+Запуск только тестов функций расчётов:
+
+```bash
+python -m pytest tests/test_calculations.py -v
+```
+
+Запуск только тестов API:
+
+```bash
+python -m pytest tests/test_api_calculations.py -v
+```
+
+API-тесты используют тестовые данные и не изменяют настоящую базу PostgreSQL.
 
 ## Пример сценария
 
@@ -105,31 +154,6 @@ docker compose down -v
 }
 ```
 
-## Локальный запуск без Docker (необязательно)
+После добавления дней и активностей можно использовать методы расчётов для анализа бюджета поездки.
 
-Требуется Python 3.12+ и доступный PostgreSQL.
-
-```bash
-cd api
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Установите `DATABASE_URL` в переменную окружения, затем:
-
-```bash
-alembic upgrade head
-uvicorn app.main:app --reload
-```
-
-## GitHub Release
-
-После проверки проекта создайте тег и релиз `v1.0.0`:
-
-```bash
-git tag -a v1.0.0 -m "TravelPlanner API v1.0.0"
-git push origin v1.0.0
-```
-
-Затем на GitHub откройте Releases → Draft a new release и выберите тег `v1.0.0`.
+https://github.com/zhuikovatanya/travelplanner
